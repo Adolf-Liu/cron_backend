@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定时任务管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        header h1 {
+            text-align: center;
+            font-size: 24px;
+        }
+        
+        .nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .nav button {
+            padding: 10px 20px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .nav button:hover {
+            background: #5a6fd6;
+        }
+        
+        .nav button.active {
+            background: #4c51bf;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #666;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-queued {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-running {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .badge-succeeded {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-skipped {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+        
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-right: 5px;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd6;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            font-size: 18px;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            text-align: right;
+        }
+        
+        .cron-helper {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .cron-helper code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        
+        .cron-result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e7f3ff;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .cron-result.error {
+            background: #ffe7e7;
+        }
+        
+        .detail-row {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .detail-value {
+            color: #333;
+            word-break: break-all;
+        }
+        
+        .json-viewer {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f8f9fa;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-dot.running {
+            background: #007bff;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>⏰ 定时任务管理系统</h1>
+    </header>
+    
+    <div class="container">
+        <!-- 导航 -->
+        <div class="nav">
+            <button id="nav-tasks" class="active" onclick="showView('tasks')">📋 任务列表</button>
+            <button id="nav-runs" onclick="showView('runs')">📜 执行历史</button>
+        </div>
+        
+        <!-- 任务列表视图 -->
+        <div id="view-tasks">
+            <div class="card">
+                <div class="card-header">
+                    <h2>任务列表</h2>
+                    <button class="btn btn-primary" onclick="openTaskModal()">+ 新建任务</button>
+                </div>
+                <div id="tasks-table">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 执行历史视图 -->
+        <div id="view-runs" class="hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="runs-title">执行历史</h2>
+                    <button class="btn btn-secondary" onclick="loadRuns(currentFilterTaskId)">刷新</button>
+                </div>
+                <div id="runs-table">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 任务创建/编辑模态框 -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">新建任务</h3>
+                <button class="modal-close" onclick="closeTaskModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="task-form">
+                    <input type="hidden" id="task-id">
+                    <div class="form-group">
+                        <label for="task-name">任务名称 *</label>
+                        <input type="text" id="task-name" required placeholder="输入任务名称">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-desc">任务描述</label>
+                        <textarea id="task-desc" placeholder="输入任务描述"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="task-cron">Cron 表达式 *</label>
+                            <input type="text" id="task-cron" required placeholder="*/5 * * * *">
+                            <div class="cron-helper">
+                                格式: <code>分 时 日 月 周</code><br>
+                                示例: <code>*/5 * * * *</code> (每5分钟), <code>0 9 * * *</code> (每天9点)
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="task-tz">时区</label>
+                            <select id="task-tz">
+                                <option value="Asia/Shanghai">Asia/Shanghai (北京时间)</option>
+                                <option value="UTC">UTC</option>
+                                <option value="America/New_York">America/New_York</option>
+                                <option value="Europe/London">Europe/London</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <button type="button" class="btn btn-secondary" onclick="validateCron()">验证 Cron</button>
+                        <div id="cron-result" class="cron-result hidden"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-payload">Payload (JSON) *</label>
+                        <textarea id="task-payload" required placeholder='{"graph_name": "my_graph", "input": {}, "config": {}}'></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="task-active" checked> 启用任务
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTaskModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveTask()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 执行详情模态框 -->
+    <div id="run-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>执行详情</h3>
+                <button class="modal-close" onclick="closeRunModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="run-detail">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API 基础路径
+        const API_BASE = '/api';
+        
+        // 当前状态
+        let currentView = 'tasks';
+        let tasksPage = 0;
+        let runsPage = 0;
+        let pollingInterval = null;
+        let currentFilterTaskId = null;  // 当前筛选的任务ID
+        
+        // 显示视图
+        function showView(view, filterTaskId = null) {
+            currentView = view;
+            
+            // 如果是通过导航栏点击，清除筛选
+            if (filterTaskId === null) {
+                currentFilterTaskId = null;
+            }
+            
+            document.querySelectorAll('.nav button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`nav-${view}`).classList.add('active');
+            
+            document.getElementById('view-tasks').classList.toggle('hidden', view !== 'tasks');
+            document.getElementById('view-runs').classList.toggle('hidden', view !== 'runs');
+            
+            if (view === 'tasks') {
+                loadTasks();
+            } else {
+                loadRuns(currentFilterTaskId);
+            }
+        }
+        
+        // 加载任务列表
+        async function loadTasks() {
+            const container = document.getElementById('tasks-table');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks?limit=50`);
+                const data = await res.json();
+                
+                if (data.items.length === 0) {
+                    container.innerHTML = '<div class="empty">暂无任务，点击"新建任务"创建</div>';
+                    return;
+                }
+                
+                let html = `<table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>Cron</th>
+                            <th>时区</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                
+                data.items.forEach(task => {
+                    const statusBadge = task.is_active 
+                        ? '<span class="badge badge-active">启用</span>'
+                        : '<span class="badge badge-inactive">禁用</span>';
+                    
+                    html += `<tr>
+                        <td>${task.id}</td>
+                        <td>${escapeHtml(task.name)}</td>
+                        <td><code>${escapeHtml(task.cron_expr)}</code></td>
+                        <td>${escapeHtml(task.timezone)}</td>
+                        <td>${statusBadge}</td>
+                        <td>${formatDate(task.created_at)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="openTaskModal(${task.id})">编辑</button>
+                            ${task.is_active 
+                                ? `<button class="btn btn-sm btn-warning" onclick="toggleTask(${task.id}, false)">停止</button>`
+                                : `<button class="btn btn-sm btn-success" onclick="toggleTask(${task.id}, true)">启动</button>`
+                            }
+                            <button class="btn btn-sm btn-secondary" onclick="triggerTask(${task.id})">触发</button>
+                            <button class="btn btn-sm btn-info" onclick="showTaskHistory(${task.id})">历史</button>
+                            <button class="btn btn-sm btn-info" onclick="showNextRuns(${task.id}, '${escapeHtml(task.cron_expr)}', '${escapeHtml(task.timezone)}')">下次运行</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteTask(${task.id})">删除</button>
+                        </td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+                
+            } catch (err) {
+                container.innerHTML = `<div class="empty">加载失败: ${err.message}</div>`;
+            }
+        }
+        
+        // 加载执行历史
+        async function loadRuns(taskId = null) {
+            const container = document.getElementById('runs-table');
+            const titleEl = document.getElementById('runs-title');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            // 更新标题
+            if (taskId) {
+                titleEl.textContent = `执行历史 (任务 #${taskId})`;
+            } else {
+                titleEl.textContent = '执行历史 (全部)';
+            }
+            
+            try {
+                const url = taskId 
+                    ? `${API_BASE}/tasks/${taskId}/runs?limit=50`
+                    : `${API_BASE}/tasks/runs?limit=50`;
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                if (data.items.length === 0) {
+                    container.innerHTML = '<div class="empty">暂无执行记录</div>';
+                    return;
+                }
+                
+                let html = `<table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>任务ID</th>
+                            <th>状态</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>耗时</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                
+                data.items.forEach(run => {
+                    const statusBadge = getStatusBadge(run.status);
+                    const duration = run.duration_ms ? `${run.duration_ms}ms` : '-';
+                    
+                    html += `<tr>
+                        <td>${run.id}</td>
+                        <td>${run.task_id}</td>
+                        <td>${statusBadge}</td>
+                        <td>${run.started_at ? formatDate(run.started_at) : '-'}</td>
+                        <td>${run.finished_at ? formatDate(run.finished_at) : '-'}</td>
+                        <td>${duration}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="openRunModal(${run.id})">详情</button>
+                        </td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                container.innerHTML = html;
+                
+            } catch (err) {
+                container.innerHTML = `<div class="empty">加载失败: ${err.message}</div>`;
+            }
+        }
+        
+        // 获取状态徽章
+        function getStatusBadge(status) {
+            const badges = {
+                queued: '<span class="badge badge-queued">排队中</span>',
+                running: '<span class="badge badge-running"><span class="status-dot running"></span>执行中</span>',
+                succeeded: '<span class="badge badge-succeeded">成功</span>',
+                failed: '<span class="badge badge-failed">失败</span>',
+                skipped: '<span class="badge badge-skipped">跳过</span>'
+            };
+            return badges[status] || `<span class="badge">${status}</span>`;
+        }
+        
+        // 打开任务模态框
+        async function openTaskModal(taskId = null) {
+            const modal = document.getElementById('task-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('task-form');
+            
+            form.reset();
+            document.getElementById('task-id').value = '';
+            document.getElementById('cron-result').classList.add('hidden');
+            
+            if (taskId) {
+                title.textContent = '编辑任务';
+                try {
+                    const res = await fetch(`${API_BASE}/tasks/${taskId}`);
+                    const task = await res.json();
+                    
+                    document.getElementById('task-id').value = task.id;
+                    document.getElementById('task-name').value = task.name;
+                    document.getElementById('task-desc').value = task.description || '';
+                    document.getElementById('task-cron').value = task.cron_expr;
+                    document.getElementById('task-tz').value = task.timezone;
+                    document.getElementById('task-payload').value = task.payload;
+                    document.getElementById('task-active').checked = task.is_active;
+                } catch (err) {
+                    alert('加载任务失败: ' + err.message);
+                    return;
+                }
+            } else {
+                title.textContent = '新建任务';
+                document.getElementById('task-payload').value = JSON.stringify({
+                    graph_name: "agent",
+                    messages: [
+                        {"type": "human", "content": "你好"}
+                    ],
+                    config: {}
+                }, null, 2);
+            }
+            
+            modal.classList.add('active');
+        }
+        
+        // 关闭任务模态框
+        function closeTaskModal() {
+            document.getElementById('task-modal').classList.remove('active');
+        }
+        
+        // 验证 Cron 表达式
+        async function validateCron() {
+            const cronExpr = document.getElementById('task-cron').value;
+            const timezone = document.getElementById('task-tz').value;
+            const resultDiv = document.getElementById('cron-result');
+            
+            try {
+                const res = await fetch(`${API_BASE}/cron/validate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cron_expr: cronExpr, timezone })
+                });
+                const data = await res.json();
+                
+                resultDiv.classList.remove('hidden', 'error');
+                
+                if (data.valid) {
+                    resultDiv.innerHTML = `<strong>✓ 有效</strong><br>未来5次触发时间:<br>${data.next_runs.map(t => '• ' + formatDate(t)).join('<br>')}`;
+                } else {
+                    resultDiv.classList.add('error');
+                    resultDiv.innerHTML = `<strong>✗ 无效</strong><br>${data.error}`;
+                }
+            } catch (err) {
+                resultDiv.classList.remove('hidden');
+                resultDiv.classList.add('error');
+                resultDiv.innerHTML = `验证失败: ${err.message}`;
+            }
+        }
+        
+        // 保存任务
+        async function saveTask() {
+            const taskId = document.getElementById('task-id').value;
+            const payload = {
+                name: document.getElementById('task-name').value,
+                description: document.getElementById('task-desc').value,
+                cron_expr: document.getElementById('task-cron').value,
+                timezone: document.getElementById('task-tz').value,
+                payload: document.getElementById('task-payload').value,
+                is_active: document.getElementById('task-active').checked
+            };
+            
+            // 验证 payload 是否为有效 JSON
+            try {
+                JSON.parse(payload.payload);
+            } catch (e) {
+                alert('Payload 必须是有效的 JSON 格式');
+                return;
+            }
+            
+            try {
+                const url = taskId ? `${API_BASE}/tasks/${taskId}` : `${API_BASE}/tasks`;
+                const method = taskId ? 'PUT' : 'POST';
+                
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || '保存失败');
+                }
+                
+                closeTaskModal();
+                loadTasks();
+                
+            } catch (err) {
+                alert('保存失败: ' + err.message);
+            }
+        }
+        
+        // 切换任务状态
+        async function toggleTask(taskId, start) {
+            try {
+                const action = start ? 'start' : 'stop';
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/${action}`, { method: 'POST' });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || '操作失败');
+                }
+                
+                loadTasks();
+                
+            } catch (err) {
+                alert('操作失败: ' + err.message);
+            }
+        }
+        
+        // 手动触发任务
+        async function triggerTask(taskId) {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}/trigger`, { method: 'POST' });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || '触发失败');
+                }
+                
+                const run = await res.json();
+                alert(`任务已触发，执行ID: ${run.id}`);
+                
+                // 打开执行详情
+                openRunModal(run.id);
+                
+            } catch (err) {
+                alert('触发失败: ' + err.message);
+            }
+        }
+        
+        // 删除任务
+        async function deleteTask(taskId) {
+            if (!confirm('确定要删除此任务吗？')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${taskId}`, { method: 'DELETE' });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || '删除失败');
+                }
+                
+                loadTasks();
+                
+            } catch (err) {
+                alert('删除失败: ' + err.message);
+            }
+        }
+        
+        // 显示任务历史记录
+        function showTaskHistory(taskId) {
+            // 设置筛选的任务ID
+            currentFilterTaskId = taskId;
+            // 切换到执行历史视图并筛选该任务
+            showView('runs', taskId);
+        }
+        
+        // 显示下几次运行时间
+        async function showNextRuns(taskId, cronExpr, timezone) {
+            try {
+                const res = await fetch(`${API_BASE}/cron/validate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cron_expr: cronExpr, timezone })
+                });
+                const data = await res.json();
+                
+                if (data.valid) {
+                    alert(`任务 #${taskId} 下次运行时间:\n\n${data.next_runs.map((t, i) => `${i + 1}. ${formatDate(t)}`).join('\n')}`);
+                } else {
+                    alert(`Cron 表达式无效: ${data.error}`);
+                }
+            } catch (err) {
+                alert('查询失败: ' + err.message);
+            }
+        }
+        
+        // 打开执行详情模态框
+        async function openRunModal(runId) {
+            const modal = document.getElementById('run-modal');
+            const container = document.getElementById('run-detail');
+            
+            modal.classList.add('active');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            // 清除之前的轮询
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            
+            await loadRunDetail(runId);
+        }
+        
+        // 加载执行详情
+        async function loadRunDetail(runId) {
+            const container = document.getElementById('run-detail');
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks/runs/${runId}`);
+                const run = await res.json();
+                
+                const statusBadge = getStatusBadge(run.status);
+                const isFinished = ['succeeded', 'failed', 'skipped'].includes(run.status);
+                
+                let html = `
+                    <div class="detail-row">
+                        <div class="detail-label">执行ID</div>
+                        <div class="detail-value">${run.id}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">任务ID</div>
+                        <div class="detail-value">${run.task_id}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">状态</div>
+                        <div class="detail-value">${statusBadge}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">创建时间</div>
+                        <div class="detail-value">${formatDate(run.created_at)}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">开始时间</div>
+                        <div class="detail-value">${run.started_at ? formatDate(run.started_at) : '-'}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">结束时间</div>
+                        <div class="detail-value">${run.finished_at ? formatDate(run.finished_at) : '-'}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">耗时</div>
+                        <div class="detail-value">${run.duration_ms ? run.duration_ms + 'ms' : '-'}</div>
+                    </div>
+                `;
+                
+                if (run.input_snapshot) {
+                    html += `
+                        <div class="detail-row">
+                            <div class="detail-label">输入快照</div>
+                            <div class="detail-value">
+                                <div class="json-viewer">${escapeHtml(formatJson(run.input_snapshot))}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (run.result) {
+                    html += `
+                        <div class="detail-row">
+                            <div class="detail-label">执行结果</div>
+                            <div class="detail-value">
+                                <div class="json-viewer">${escapeHtml(formatJson(run.result))}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (run.error) {
+                    html += `
+                        <div class="detail-row">
+                            <div class="detail-label">错误信息</div>
+                            <div class="detail-value" style="color: #dc3545;">
+                                <div class="json-viewer" style="background: #fff5f5;">${escapeHtml(run.error)}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                container.innerHTML = html;
+                
+                // 如果未完成，启动轮询
+                if (!isFinished) {
+                    pollingInterval = setInterval(() => loadRunDetail(runId), 2000);
+                } else if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                    pollingInterval = null;
+                }
+                
+            } catch (err) {
+                container.innerHTML = `<div class="empty">加载失败: ${err.message}</div>`;
+            }
+        }
+        
+        // 关闭执行详情模态框
+        function closeRunModal() {
+            document.getElementById('run-modal').classList.remove('active');
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+        
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        
+        // 格式化 JSON
+        function formatJson(str) {
+            try {
+                const obj = JSON.parse(str);
+                return JSON.stringify(obj, null, 2);
+            } catch (e) {
+                return str;
+            }
+        }
+        
+        // HTML 转义
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.toString()
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"')
+                .replace(/'/g, '&#039;');
+        }
+        
+        // 点击模态框外部关闭
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                    if (pollingInterval) {
+                        clearInterval(pollingInterval);
+                        pollingInterval = null;
+                    }
+                }
+            });
+        });
+        
+        // 初始化
+        loadTasks();
+    </script>
+</body>
+</html>
